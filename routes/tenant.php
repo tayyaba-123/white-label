@@ -2,19 +2,18 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Tenant;
 use Illuminate\Support\Facades\Route;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
 use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;
 
 /*
 |--------------------------------------------------------------------------
-| Tenant Routes
+| Tenant routes (acme.platform.test, app.acme.test, ...)
 |--------------------------------------------------------------------------
 |
-| Here you can register the tenant routes for your application.
-| These routes are loaded by the TenantRouteServiceProvider.
-|
-| Feel free to customize them however you want. Good luck!
+| These routes are identified by domain and run with the tenant's database.
+| "/" is handled by HomeController in routes/web.php.
 |
 */
 
@@ -22,8 +21,17 @@ Route::middleware([
     'web',
     InitializeTenancyByDomain::class,
     PreventAccessFromCentralDomains::class,
-])->group(function () {
-    Route::get('/', function () {
-        return 'This is your multi-tenant application. The id of the current tenant is ' . tenant('id');
+])->name('tenant.')->group(function () {
+    Route::middleware('guest.tenant')->group(function () {
+        Route::get('login', [Tenant\Auth\LoginController::class, 'create'])->name('login');
+        Route::post('login', [Tenant\Auth\LoginController::class, 'store'])
+            ->middleware('throttle:10,1')
+            ->name('login.store');
+    });
+
+    Route::middleware('auth.tenant')->group(function () {
+        Route::post('logout', [Tenant\Auth\LoginController::class, 'destroy'])->name('logout');
+
+        Route::get('dashboard', Tenant\DashboardController::class)->name('dashboard');
     });
 });

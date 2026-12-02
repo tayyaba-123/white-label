@@ -16,7 +16,7 @@ return [
     |
     */
 
-    'default' => env('DB_CONNECTION', 'sqlite'),
+    'default' => env('DB_CONNECTION', 'central'),
 
     /*
     |--------------------------------------------------------------------------
@@ -30,6 +30,19 @@ return [
     */
 
     'connections' => [
+
+        // Central (landlord) database. Also used as the template for the
+        // per-tenant SQLite databases created by stancl/tenancy.
+        'central' => [
+            'driver' => 'sqlite',
+            'url' => env('DB_URL'),
+            'database' => env('DB_DATABASE', database_path('database.sqlite')),
+            'prefix' => '',
+            'foreign_key_constraints' => env('DB_FOREIGN_KEYS', true),
+            'busy_timeout' => 5000,
+            'journal_mode' => null,
+            'synchronous' => null,
+        ],
 
         'sqlite' => [
             'driver' => 'sqlite',
