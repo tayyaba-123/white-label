@@ -21,6 +21,7 @@ Route::middleware([
     'web',
     InitializeTenancyByDomain::class,
     PreventAccessFromCentralDomains::class,
+    'tenant.active',
 ])->name('tenant.')->group(function () {
     Route::middleware('guest.tenant')->group(function () {
         Route::get('login', [Tenant\Auth\LoginController::class, 'create'])->name('login');

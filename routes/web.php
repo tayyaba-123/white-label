@@ -28,5 +28,31 @@ Route::middleware('central')->prefix('admin')->name('central.')->group(function 
         Route::post('logout', [Central\Auth\LoginController::class, 'destroy'])->name('logout');
 
         Route::get('/', Central\DashboardController::class)->name('dashboard');
+
+        // Guided tenant creation
+        Route::get('tenants/create', [Central\TenantWizardController::class, 'start'])->name('tenants.create');
+        Route::get('tenants/create/{step}', [Central\TenantWizardController::class, 'show'])->name('tenants.wizard.show');
+        Route::post('tenants/create/{step}', [Central\TenantWizardController::class, 'store'])->name('tenants.wizard.store');
+
+        // Tenant lifecycle
+        Route::get('tenants', [Central\TenantController::class, 'index'])->name('tenants.index');
+        Route::get('tenants/{tenant}', [Central\TenantController::class, 'show'])->name('tenants.show');
+        Route::get('tenants/{tenant}/edit', [Central\TenantController::class, 'edit'])->name('tenants.edit');
+        Route::put('tenants/{tenant}', [Central\TenantController::class, 'update'])->name('tenants.update');
+        Route::post('tenants/{tenant}/suspend', [Central\TenantController::class, 'suspend'])->name('tenants.suspend');
+        Route::post('tenants/{tenant}/reactivate', [Central\TenantController::class, 'reactivate'])->name('tenants.reactivate');
+        Route::get('tenants/{tenant}/delete', [Central\TenantController::class, 'confirmDelete'])->name('tenants.delete');
+        Route::delete('tenants/{tenant}', [Central\TenantController::class, 'destroy'])->name('tenants.destroy');
+
+        // Domains
+        Route::scopeBindings()->group(function () {
+            Route::get('tenants/{tenant}/domains', [Central\DomainController::class, 'index'])->name('tenants.domains.index');
+            Route::post('tenants/{tenant}/domains', [Central\DomainController::class, 'store'])->name('tenants.domains.store');
+            Route::patch('tenants/{tenant}/domains/{domain}/primary', [Central\DomainController::class, 'primary'])->name('tenants.domains.primary');
+            Route::delete('tenants/{tenant}/domains/{domain}', [Central\DomainController::class, 'destroy'])->name('tenants.domains.destroy');
+        });
+
+        // Central team
+        Route::resource('admins', Central\CentralAdminController::class)->except('show');
     });
 });

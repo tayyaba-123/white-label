@@ -18,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'guest.central' => Middleware\RedirectIfCentralAuthenticated::class,
             'auth.tenant' => Middleware\AuthenticateTenant::class,
             'guest.tenant' => Middleware\RedirectIfTenantAuthenticated::class,
+            'tenant.active' => Middleware\EnsureTenantIsActive::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
