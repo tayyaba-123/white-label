@@ -3,6 +3,9 @@
 namespace App\Models;
 
 use App\Enums\TenantStatus;
+use App\Support\BrandingRepository;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Stancl\Tenancy\Contracts\TenantWithDatabase;
@@ -28,6 +31,23 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     public static function getCustomColumns(): array
     {
         return ['id', 'name', 'status', 'suspended_at', 'created_at', 'updated_at'];
+    }
+
+    protected static function booted(): void
+    {
+        // The tenant name is the default app name, so it is part of the branding cache.
+        static::saved(fn (Tenant $tenant) => BrandingRepository::forget($tenant->getTenantKey()));
+        static::deleted(fn (Tenant $tenant) => BrandingRepository::forget($tenant->getTenantKey()));
+    }
+
+    public function branding(): HasOne
+    {
+        return $this->hasOne(Branding::class, 'tenant_id');
+    }
+
+    public function links(): HasMany
+    {
+        return $this->hasMany(TenantLink::class, 'tenant_id')->orderBy('position')->orderBy('id');
     }
 
     /**

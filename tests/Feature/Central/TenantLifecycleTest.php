@@ -44,6 +44,10 @@ class TenantLifecycleTest extends TestCase
         $this->assertSame('acme.platform.test', $tenant->primaryDomain()->domain);
         $this->assertFileExists(database_path($tenant->database()->getName()));
 
+        $this->assertSame('Acme CRM', $tenant->branding->app_name);
+        $this->assertSame('#112233', $tenant->branding->primary_color);
+        $this->assertSame('help@acme.test', $tenant->branding->support_email);
+
         $admin = $tenant->run(fn () => User::where('email', 'ada@acme.test')->first());
         $this->assertNotNull($admin);
         $this->assertSame(TenantRole::Admin, $admin->role);

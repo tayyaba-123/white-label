@@ -15,6 +15,8 @@ use Throwable;
  */
 class TenantProvisioner
 {
+    public function __construct(protected BrandingManager $branding) {}
+
     /**
      * @param  array{id: string, name: string}  $details
      * @param  list<string>  $domains
@@ -61,5 +63,6 @@ class TenantProvisioner
         $tenant->delete();
 
         File::deleteDirectory($storage);
+        $this->branding->deleteAll($tenant);
     }
 }

@@ -50,6 +50,15 @@ Route::middleware('central')->prefix('admin')->name('central.')->group(function 
             Route::post('tenants/{tenant}/domains', [Central\DomainController::class, 'store'])->name('tenants.domains.store');
             Route::patch('tenants/{tenant}/domains/{domain}/primary', [Central\DomainController::class, 'primary'])->name('tenants.domains.primary');
             Route::delete('tenants/{tenant}/domains/{domain}', [Central\DomainController::class, 'destroy'])->name('tenants.domains.destroy');
+
+            // White-label settings
+            Route::get('tenants/{tenant}/branding', [Central\BrandingController::class, 'edit'])->name('tenants.branding.edit');
+            Route::put('tenants/{tenant}/branding', [Central\BrandingController::class, 'update'])->name('tenants.branding.update');
+            Route::get('tenants/{tenant}/links', [Central\TenantLinkController::class, 'index'])->name('tenants.links.index');
+            Route::post('tenants/{tenant}/links', [Central\TenantLinkController::class, 'store'])->name('tenants.links.store');
+            Route::put('tenants/{tenant}/links/{link}', [Central\TenantLinkController::class, 'update'])->name('tenants.links.update');
+            Route::post('tenants/{tenant}/links/{link}/move', [Central\TenantLinkController::class, 'move'])->name('tenants.links.move');
+            Route::delete('tenants/{tenant}/links/{link}', [Central\TenantLinkController::class, 'destroy'])->name('tenants.links.destroy');
         });
 
         // Central team

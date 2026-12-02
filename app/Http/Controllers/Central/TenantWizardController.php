@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Central;
 
 use App\Http\Controllers\Controller;
 use App\Models\Tenant;
+use App\Services\BrandingManager;
 use App\Services\TenantProvisioner;
 use App\Support\Domains;
 use Illuminate\Http\RedirectResponse;
@@ -35,6 +36,7 @@ class TenantWizardController extends Controller
         return [
             'details' => 'Details',
             'domains' => 'Domains',
+            'branding' => 'Branding',
             'admin' => 'First tenant admin',
         ];
     }
@@ -63,7 +65,7 @@ class TenantWizardController extends Controller
         ]);
     }
 
-    public function store(Request $request, string $step, TenantProvisioner $provisioner): RedirectResponse
+    public function store(Request $request, string $step, TenantProvisioner $provisioner, BrandingManager $branding): RedirectResponse
     {
         $this->authorize('create', Tenant::class);
 
@@ -74,6 +76,7 @@ class TenantWizardController extends Controller
         $data = match ($step) {
             'details' => $this->validateDetails($request),
             'domains' => $this->validateDomains($request),
+            'branding' => $this->validateBranding($request, $branding),
             'admin' => $this->validateAdmin($request),
         };
 
@@ -85,10 +88,10 @@ class TenantWizardController extends Controller
             return redirect()->route('central.tenants.wizard.show', $next);
         }
 
-        return $this->finish($request, $provisioner);
+        return $this->finish($request, $provisioner, $branding);
     }
 
-    protected function finish(Request $request, TenantProvisioner $provisioner): RedirectResponse
+    protected function finish(Request $request, TenantProvisioner $provisioner, BrandingManager $branding): RedirectResponse
     {
         $wizard = $request->session()->get(self::SESSION_KEY);
 
@@ -106,7 +109,7 @@ class TenantWizardController extends Controller
                 ->with('error', 'The tenant could not be created: '.$e->getMessage());
         }
 
-        $this->afterCreate($tenant, $wizard);
+        $this->applyBranding($tenant, $wizard['branding'], $branding);
 
         $request->session()->forget(self::SESSION_KEY);
 
@@ -114,12 +117,9 @@ class TenantWizardController extends Controller
             ->with('status', "Tenant \"{$tenant->name}\" was created.");
     }
 
-    /**
-     * Hook for steps that apply extra settings once the tenant exists.
-     */
-    protected function afterCreate(Tenant $tenant, array $wizard): void
+    protected function applyBranding(Tenant $tenant, array $data, BrandingManager $branding): void
     {
-        //
+        $branding->update($tenant, $data, $data['logo_path'] ?? null, $data['favicon_path'] ?? null);
     }
 
     protected function validateDetails(Request $request): array
@@ -178,6 +178,22 @@ class TenantWizardController extends Controller
             'domains' => $domains,
             'primary' => $primary,
         ];
+    }
+
+    protected function validateBranding(Request $request, BrandingManager $branding): array
+    {
+        $data = $request->validate(BrandingManager::rules(), BrandingManager::messages());
+        $previous = $request->session()->get(self::SESSION_KEY.'.branding', []);
+
+        foreach (['logo', 'favicon'] as $kind) {
+            unset($data[$kind], $data["remove_{$kind}"]);
+
+            $data["{$kind}_path"] = $request->hasFile($kind)
+                ? $branding->storeTemporary($request->file($kind))
+                : ($request->boolean("remove_{$kind}") ? null : ($previous["{$kind}_path"] ?? null));
+        }
+
+        return $data;
     }
 
     protected function validateAdmin(Request $request): array
