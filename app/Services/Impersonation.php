@@ -106,6 +106,44 @@ class Impersonation
     }
 
     /**
+     * Inside a tenant: a tenant admin switches to one of their users.
+     * Authorization happens in UserPolicy::impersonate().
+     */
+    public function startInTenant(User $impersonator, User $target, string $returnUrl): void
+    {
+        $log = ImpersonationLog::create([
+            'context' => ImpersonationLog::CONTEXT_TENANT,
+            'tenant_id' => tenant()->getTenantKey(),
+            'impersonator_type' => 'tenant_user',
+            'impersonator_id' => $impersonator->getKey(),
+            'impersonator_name' => $impersonator->name,
+            'impersonator_email' => $impersonator->email,
+            'impersonator_role' => $impersonator->role->value,
+            'impersonated_user_id' => $target->getKey(),
+            'impersonated_name' => $target->name,
+            'impersonated_email' => $target->email,
+            'impersonated_role' => $target->role->value,
+            'return_url' => $returnUrl,
+            'ip_address' => request()->ip(),
+            'user_agent' => Str::limit((string) request()->userAgent(), 500, ''),
+            'started_at' => now(),
+        ]);
+
+        Auth::guard('web')->login($target);
+        session()->regenerate();
+        TenantSession::bind(session()->driver(), tenant()->getTenantKey());
+
+        session()->put(self::SESSION_KEY, [
+            'log_id' => $log->getKey(),
+            'context' => ImpersonationLog::CONTEXT_TENANT,
+            'impersonator_id' => $impersonator->getKey(),
+            'impersonator_name' => $impersonator->name,
+            'impersonated_name' => $target->name,
+            'return_url' => $returnUrl,
+        ]);
+    }
+
+    /**
      * Stop impersonating and return the saved state (where to go back to).
      */
     public function stop(string $reason = 'stopped'): ?array

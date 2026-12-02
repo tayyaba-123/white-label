@@ -47,6 +47,8 @@ Route::middleware([
         Route::put('profile/password', [Tenant\ProfileController::class, 'updatePassword'])->name('profile.password');
 
         Route::resource('users', Tenant\UserController::class)->except('show');
+        Route::post('users/{user}/impersonate', [Tenant\ImpersonationController::class, 'start'])->name('users.impersonate');
+        Route::get('audit', [Tenant\AuditLogController::class, 'index'])->name('audit.index');
 
         // Contacts CRM
         Route::resource('contacts', Tenant\ContactController::class);

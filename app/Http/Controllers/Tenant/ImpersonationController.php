@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
 use App\Models\ImpersonationLog;
+use App\Models\User;
 use App\Services\Impersonation;
 use App\Support\TenantSession;
 use Illuminate\Http\RedirectResponse;
@@ -18,6 +19,18 @@ class ImpersonationController extends Controller
     public function consume(string $token, Impersonation $impersonation): RedirectResponse
     {
         return $impersonation->consumeCentralToken($token);
+    }
+
+    /**
+     * A tenant admin logs in as one of their own users.
+     */
+    public function start(Request $request, User $user, Impersonation $impersonation): RedirectResponse
+    {
+        $this->authorize('impersonate', $user);
+
+        $impersonation->startInTenant($request->user(), $user, route('tenant.users.index'));
+
+        return redirect()->route('tenant.dashboard')->with('status', "You are now logged in as {$user->name}.");
     }
 
     /**

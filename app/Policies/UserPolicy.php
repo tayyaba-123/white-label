@@ -54,6 +54,19 @@ class UserPolicy
         return ! $target->isAdmin() || User::where('role', TenantRole::Admin)->count() > 1;
     }
 
+    /**
+     * Tenant admins may log in as users of their own tenant, but never as
+     * someone with equal or higher privileges, never as themselves and never
+     * while already impersonating.
+     */
+    public function impersonate(User $user, User $target): bool
+    {
+        return $user->isAdmin()
+            && ! $user->is($target)
+            && ! $this->impersonation()->active()
+            && $target->role->rank() < $user->role->rank();
+    }
+
     protected function impersonation(): Impersonation
     {
         return app(Impersonation::class);

@@ -67,6 +67,10 @@ Route::middleware('central')->prefix('admin')->name('central.')->group(function 
             ->whereNumber('user')
             ->name('tenants.users.impersonate');
 
+        // Audit log
+        Route::get('impersonation-logs', [Central\ImpersonationLogController::class, 'index'])->name('impersonation-logs.index');
+        Route::get('tenants/{tenant}/audit', [Central\ImpersonationLogController::class, 'tenant'])->name('tenants.audit');
+
         // Central team
         Route::resource('admins', Central\CentralAdminController::class)->except('show');
     });
