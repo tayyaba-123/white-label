@@ -1,66 +1,184 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# White Label Platform
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A multi-tenant, white-label CRM built with **Laravel 11** and **stancl/tenancy 3**.
+A central team (on `platform.test`) creates and manages tenants; every tenant gets
+its own database, its own domains, its own branding and its own users, who manage
+contacts, tags, notes and CSV imports.
 
-## About Laravel
+- **Central admin** (`platform.test/admin`): guided tenant creation (details → domains → branding → first admin), list with search/filters, edit, suspend/reactivate, delete with confirmation, domain management, white-label settings, sidebar/footer links, central team (super admin / support), impersonation and an audit log.
+- **Tenant app** (`acme.platform.test`, any custom domain): branded login and layout, tenant admins manage users and see every contact; tenant users see only their own or shared contacts; tags, notes, search, tag filters and a queued CSV import with a per-row report.
+- **Impersonation**: central → tenant through stancl's single-use, short-lived impersonation tokens; tenant admins → their own users. Persistent banner with a Stop button, no privilege escalation, no nesting, no credential changes while impersonating, and a full audit log.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Requirements
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- PHP 8.3+ with `pdo_sqlite` and `gd` (GD is only used by the demo seeder to draw logos)
+- Composer 2
+- Node 20+ and npm
+- [Laravel Herd](https://herd.laravel.com) (recommended, for `*.test` domains) — or just `php artisan serve`
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+No MySQL/Redis needed: the central database and every tenant database are SQLite
+files in `database/`, and the queue uses the central database.
 
-## Learning Laravel
+## Setup
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+```bash
+git clone <repo> white-label && cd white-label
+composer install
+cp .env.example .env
+php artisan key:generate
+touch database/database.sqlite
+php artisan migrate --seed       # central DB + 2 demo tenants (each gets its own DB)
+php artisan storage:link         # serves uploaded logos/favicons
+npm install && npm run build
+```
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+Then run a queue worker (CSV imports are processed in the background):
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+```bash
+php artisan queue:work
+```
 
-## Laravel Sponsors
+`composer dev` starts the web server, queue listener, log viewer and Vite together.
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+To reset all demo data at any time: `php artisan migrate:fresh --seed` (the seeder
+also removes the old tenant database files and storage folders).
 
-### Premium Partners
+### Option A — Laravel Herd (`*.test` domains)
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
+```bash
+herd link platform        # platform.test and every *.platform.test subdomain
+herd link acme-crm        # optional: Acme's custom domain acme-crm.test
+herd link globex-hub      # optional: Globex's custom domain globex-hub.test
+```
 
-## Contributing
+`.env` defaults already match: `APP_URL=http://platform.test`,
+`CENTRAL_DOMAINS=platform.test,localhost,127.0.0.1`, `TENANT_BASE_DOMAIN=platform.test`.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+| What            | URL                                 |
+|-----------------|-------------------------------------|
+| Central admin   | http://platform.test/admin          |
+| Acme tenant     | http://acme.platform.test           |
+| Globex tenant   | http://globex.platform.test         |
 
-## Code of Conduct
+### Option B — `php artisan serve` (`*.localhost`)
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Browsers resolve `*.localhost` to 127.0.0.1 without any hosts-file changes, and
+every demo tenant also has a `{tenant}.localhost` domain.
 
-## Security Vulnerabilities
+```bash
+php artisan serve
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+| What            | URL                                 |
+|-----------------|-------------------------------------|
+| Central admin   | http://localhost:8000/admin         |
+| Acme tenant     | http://acme.localhost:8000          |
+| Globex tenant   | http://globex.localhost:8000        |
 
-## License
+Links generated by the app (impersonation links, domain links in the central admin) prefer a
+tenant domain under the host you're currently using, so both options work side by side.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Demo logins
+
+Every account's password is **`password`**.
+
+| Where               | Email                       | Role                                  |
+|---------------------|-----------------------------|---------------------------------------|
+| Central admin       | `superadmin@platform.test`  | Super admin — full access             |
+| Central admin       | `support@platform.test`     | Support — view and impersonate only   |
+| Acme (`Acme CRM`)   | `admin@acme.test`           | Tenant admin                          |
+| Acme                | `bob@acme.test`, `carol@acme.test` | Tenant users                   |
+| Globex (`Globex Hub`) | `admin@globex.test`       | Tenant admin                          |
+| Globex              | `homer@globex.test`, `frank@globex.test` | Tenant users             |
+
+Demo tenants and their domains:
+
+| Tenant  | Domains (primary first)                                            | Colors            |
+|---------|--------------------------------------------------------------------|-------------------|
+| Acme    | `acme.platform.test`, `acme-crm.test`, `acme.localhost`            | red / amber       |
+| Globex  | `globex.platform.test`, `globex-hub.test`, `globex.localhost`      | green / blue      |
+
+Try a CSV import with the template from **CSV imports → Download template**.
+
+## Tests and code style
+
+```bash
+php artisan test        # 90+ feature tests, including the isolation suite
+vendor/bin/pint --test  # code style (Laravel preset)
+```
+
+Tests use an in-memory central database and real tenant SQLite files prefixed with
+`testing_tenant_` (cleaned up after every test), so they never touch dev data.
+CI (`.github/workflows/ci.yml`) runs Pint, the test suite and the asset build on every push and PR.
+
+The isolation suite (`tests/Feature/Isolation`) proves that:
+
+- **Data**: every tenant has its own database file; rows, users and ids from one tenant are invisible to another, even with identical ids and emails.
+- **Sessions**: a tenant session doesn't authenticate on another tenant (even when both users have id 1), a central session never reaches a tenant dashboard, a tenant session never reaches the central admin, and suspension ends a tenant's sessions.
+- **Branding cache**: each tenant has its own cache key, and saving one tenant's branding only clears that tenant's entry.
+- **CSV imports**: uploads land in the tenant's own storage folder, and queued jobs processed by a real worker run inside the tenant that dispatched them.
+- **Impersonation links**: a token only works on the tenant it was issued for, only logs in its own user, is single-use, and is unusable on the central domain.
+
+## How it's put together
+
+| Concern | Where |
+|---|---|
+| Tenancy config (DB per tenant, bootstrappers, impersonation feature) | `config/tenancy.php`, `app/Providers/TenancyServiceProvider.php` |
+| Central routes (`/admin`, central domains only) | `routes/web.php`, `app/Http/Middleware/EnsureCentralDomain.php` |
+| Tenant routes (domain identification, suspended check) | `routes/tenant.php`, `app/Http/Middleware/EnsureTenantIsActive.php` |
+| Separate guards (`central` / `web`) and session binding to a tenant | `config/auth.php`, `app/Support/TenantSession.php`, `app/Http/Middleware/Authenticate*.php` |
+| Permissions (every check is a policy) | `app/Policies` |
+| Tenant creation / deletion | `app/Services/TenantProvisioner.php`, `app/Http/Controllers/Central/TenantWizardController.php` |
+| Domain validation and normalization | `app/Support/Domains.php`, `app/Rules/DomainName.php` |
+| White-label settings and per-tenant cache | `app/Support/BrandingRepository.php`, `app/Services/BrandingManager.php` |
+| CSV import | `app/Jobs/ImportContacts.php`, `app/Services/ContactCsvImporter.php` |
+| Impersonation and audit log | `app/Services/Impersonation.php`, `app/Models/ImpersonationLog.php` |
+
+Key decisions and assumptions:
+
+- **SQLite everywhere** keeps setup to zero services. Swapping to MySQL/Postgres only needs the `central` connection and `tenancy.database.managers` to change.
+- **Tenant ids are slugs** (`acme`), used for the default subdomain and the database name. They can't be changed after creation; names can.
+- **Branding lives in the central database** (`tenant_brandings`, `tenant_links`), so the central team can edit it without entering a tenant, and the login page can be branded before anyone is authenticated. It's cached under `tenant:{id}:branding` and cleared by model events whenever the tenant, its branding or its links are saved.
+- **Logos and favicons** are stored on the central `public` disk under `branding/{tenant}` and served host-relative (`/storage/...`), so they work on every tenant domain. SVG uploads are rejected to avoid script injection.
+- **Session isolation** uses two guards plus a tenant marker in the session: even if a session cookie were shared between hosts, a tenant login is only honoured on the tenant it was created for.
+- **Support role** can view everything and impersonate, but every create/update/delete policy requires super admin.
+- **Impersonation privileges**: central staff may impersonate any user of an active tenant; tenant admins may only impersonate users with a lower role (i.e. regular users). Nested impersonation is blocked, and the impersonated user's email and password can't be changed during the session.
+- **Deleting a domain**: the primary domain must be switched before it can be removed, and the last domain can never be removed.
+- **CSV import** accepts up to 5,000 rows (5 MB). Required column: `name`; optional: `email`, `phone`, `company`, `tags` (separated by `,` `;` or `|`). Rows with missing names, invalid emails/phones, or duplicate emails (within the file or among the importer's contacts) are skipped and reported with the row number and reason.
+
+### A note on Laravel 11 security advisories
+
+The brief requires Laravel 11. Composer blocks some Laravel 11 releases because of
+published advisories, so `composer.json` sets `config.policy.advisories.block: false`
+to allow installing the latest 11.x (11.57). Before a production deploy, upgrade to a
+supported Laravel version or review the advisories with `composer audit`.
+
+## Git workflow
+
+Each feature lives on its own branch with Conventional Commits, stacked in the
+suggested order (each branch is based on the previous one, so every PR shows only
+its own feature):
+
+1. `feat/tenancy-setup`
+2. `feat/tenant-lifecycle`
+3. `feat/white-label-settings`
+4. `feat/tenant-roles`
+5. `feat/contacts-crm`
+6. `feat/central-impersonation`
+7. `feat/tenant-impersonation-audit`
+8. `feat/isolation-seeders-readme`
+
+Nothing has been merged into `main`: PRs are opened against the previous branch
+(PR 1 against `main`) and merged by a reviewer, never by the author. PR descriptions
+are in [`docs/pull-requests.md`](docs/pull-requests.md).
+
+## What I learned
+
+- **Tenancy is mostly about the edges, not the happy path.** Switching the database connection is the easy part; the real work is making sure nothing *else* leaks — sessions, cache keys, file storage, queued jobs and generated URLs all need a deliberate answer.
+- **Sessions don't know about tenants.** Two tenants each have a user with id 1. Without an explicit "this session belongs to tenant X" marker, a guard that only stores a user id could, under the wrong cookie setup, authenticate you as someone else on another tenant. Writing the isolation test for exactly that case was more convincing than reasoning about cookie domains.
+- **Queued jobs need their context carried with them.** A job dispatched inside a tenant has to re-enter that tenant on the worker. stancl's queue bootstrapper does it, but I only trusted it after a test that dispatches jobs from two tenants and runs a real `queue:work` over the shared jobs table.
+- **Models remember their connection.** A tenant model returned from `$tenant->run()` still points at the `tenant` connection, which no longer exists once you're back in central context — lazy casts and relations then blow up. Mapping to plain data inside `run()` fixed it.
+- **Caches need explicit tenant-aware keys and invalidation.** Keying branding by tenant id and clearing it from model events made "settings apply everywhere, immediately" both simple and testable.
+- **Impersonation is an auth feature *and* an audit feature.** The single-use token is the easy bit; the rules around it (no escalation, no nesting, no credential changes, a reliable way back, a record of start *and* end) are what make it safe to hand to a support team.
+- **Policies everywhere pay off.** Having every permission in a policy meant the same rule drives the button visibility in Blade and the authorization in the controller, and the tests can target them directly.
+- **Tests can hide state.** In tests all requests share one process, so tenancy and auth state survive between requests in ways they never would in production. A couple of tests only became meaningful once they went through the real endpoints (e.g. suspending via the central admin instead of updating the model directly).

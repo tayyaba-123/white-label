@@ -9,6 +9,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
 
 abstract class TestCase extends BaseTestCase
 {
@@ -20,6 +21,9 @@ abstract class TestCase extends BaseTestCase
 
         $this->withoutVite();
         $this->cleanTenantArtifacts();
+
+        // Branding files live on the central public disk; never touch the real one.
+        Storage::fake('public');
 
         // Keep tenant storage folders of the test suite away from local dev data.
         config(['tenancy.filesystem.suffix_base' => 'testing_tenant_']);
