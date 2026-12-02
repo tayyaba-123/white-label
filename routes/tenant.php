@@ -34,5 +34,12 @@ Route::middleware([
         Route::post('logout', [Tenant\Auth\LoginController::class, 'destroy'])->name('logout');
 
         Route::get('dashboard', Tenant\DashboardController::class)->name('dashboard');
+
+        Route::get('profile', [Tenant\ProfileController::class, 'edit'])->name('profile.edit');
+        Route::put('profile', [Tenant\ProfileController::class, 'update'])->name('profile.update');
+        Route::put('profile/email', [Tenant\ProfileController::class, 'updateEmail'])->name('profile.email');
+        Route::put('profile/password', [Tenant\ProfileController::class, 'updatePassword'])->name('profile.password');
+
+        Route::resource('users', Tenant\UserController::class)->except('show');
     });
 });
