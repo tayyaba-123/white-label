@@ -30,8 +30,14 @@ Route::middleware([
             ->name('login.store');
     });
 
+    // Consumes a central "log in as" link (stancl/tenancy impersonation token).
+    Route::get('impersonate/{token}', [Tenant\ImpersonationController::class, 'consume'])
+        ->middleware('throttle:30,1')
+        ->name('impersonate');
+
     Route::middleware('auth.tenant')->group(function () {
         Route::post('logout', [Tenant\Auth\LoginController::class, 'destroy'])->name('logout');
+        Route::post('impersonation/stop', [Tenant\ImpersonationController::class, 'stop'])->name('impersonation.stop');
 
         Route::get('dashboard', Tenant\DashboardController::class)->name('dashboard');
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tenant\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Services\Impersonation;
 use App\Support\TenantSession;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,8 +37,10 @@ class LoginController extends Controller
         return redirect()->intended(route('tenant.dashboard'));
     }
 
-    public function destroy(Request $request): RedirectResponse
+    public function destroy(Request $request, Impersonation $impersonation): RedirectResponse
     {
+        $impersonation->stop('logged out');
+
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();

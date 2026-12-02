@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Enums\TenantRole;
 use App\Models\User;
+use App\Services\Impersonation;
 
 /**
  * Tenant user management. Tenant admins manage the users of their own
@@ -27,10 +28,15 @@ class UserPolicy
     }
 
     /**
-     * Changing someone's email or password.
+     * Changing someone's email or password. Never allowed for the user that
+     * is currently being impersonated.
      */
     public function updateCredentials(User $user, User $target): bool
     {
+        if ($this->impersonation()->active() && $user->is($target)) {
+            return false;
+        }
+
         return $user->is($target) || $user->isAdmin();
     }
 
@@ -46,5 +52,10 @@ class UserPolicy
         }
 
         return ! $target->isAdmin() || User::where('role', TenantRole::Admin)->count() > 1;
+    }
+
+    protected function impersonation(): Impersonation
+    {
+        return app(Impersonation::class);
     }
 }

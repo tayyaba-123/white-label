@@ -52,4 +52,13 @@ class TenantPolicy
     {
         return $admin->isSuperAdmin();
     }
+
+    /**
+     * Both central roles may "log in as" any user of an active tenant. Central
+     * admins rank above every tenant role, so this never escalates privileges.
+     */
+    public function impersonate(CentralAdmin $admin, Tenant $tenant): bool
+    {
+        return ! $tenant->isSuspended();
+    }
 }

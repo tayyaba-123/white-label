@@ -61,6 +61,12 @@ Route::middleware('central')->prefix('admin')->name('central.')->group(function 
             Route::delete('tenants/{tenant}/links/{link}', [Central\TenantLinkController::class, 'destroy'])->name('tenants.links.destroy');
         });
 
+        // Tenant users + central impersonation
+        Route::get('tenants/{tenant}/users', [Central\TenantUserController::class, 'index'])->name('tenants.users.index');
+        Route::post('tenants/{tenant}/users/{user}/impersonate', [Central\TenantUserController::class, 'impersonate'])
+            ->whereNumber('user')
+            ->name('tenants.users.impersonate');
+
         // Central team
         Route::resource('admins', Central\CentralAdminController::class)->except('show');
     });
