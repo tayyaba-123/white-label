@@ -41,5 +41,16 @@ Route::middleware([
         Route::put('profile/password', [Tenant\ProfileController::class, 'updatePassword'])->name('profile.password');
 
         Route::resource('users', Tenant\UserController::class)->except('show');
+
+        // Contacts CRM
+        Route::resource('contacts', Tenant\ContactController::class);
+        Route::post('contacts/{contact}/notes', [Tenant\NoteController::class, 'store'])->name('contacts.notes.store');
+        Route::delete('contacts/{contact}/notes/{note}', [Tenant\NoteController::class, 'destroy'])
+            ->scopeBindings()
+            ->name('contacts.notes.destroy');
+        Route::resource('tags', Tenant\TagController::class)->only(['index', 'store', 'update', 'destroy']);
+
+        Route::get('imports/template', [Tenant\ContactImportController::class, 'template'])->name('imports.template');
+        Route::resource('imports', Tenant\ContactImportController::class)->only(['index', 'store', 'show']);
     });
 });

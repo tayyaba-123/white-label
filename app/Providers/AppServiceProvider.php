@@ -17,7 +17,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // Every page rendered for a tenant (including its login page) gets its branding.
         View::composer(
-            ['components.tenant-layout', 'tenant.auth.*', 'tenant.suspended'],
+            ['components.tenant-layout', 'tenant.*'],
             fn ($view) => $view->with('branding', $this->app->make(BrandingRepository::class)->current()),
         );
     }
